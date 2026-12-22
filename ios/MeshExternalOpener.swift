@@ -12,16 +12,18 @@ private let linkMessageHandler = "jsMessageHandler"
 
 /**
  * Frames that get the bridges: Link's iframe, wherever it's served from (`web.`, `link.`, sandbox and dev hosts).
- * Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too
+ * Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too.
+ * MFS Link is served from `https://link.meshpay.com`, that host exactly, no other `meshpay.com` host
  */
 private let meshHostSuffix = ".meshconnect.com"
+private let meshPayLinkHost = "link.meshpay.com"
 
 /** No scheme, or one the WebView loads itself */
 private let blockedSchemes: Set<String?> = [nil, "about", "data", "blob", "javascript", "file"]
 
 @MainActor
 private func isMeshOrigin(_ origin: WKSecurityOrigin) -> Bool {
-    origin.protocol == "https" && origin.host.hasSuffix(meshHostSuffix)
+    origin.protocol == "https" && (origin.host.hasSuffix(meshHostSuffix) || origin.host == meshPayLinkHost)
 }
 
 extension WKWebView {
@@ -37,7 +39,8 @@ extension WKWebView {
      */
     func enableMeshExternalOpener() {
         let shim = """
-        if (location.protocol === 'https:' && location.hostname.endsWith('\(meshHostSuffix)')) {
+        if (location.protocol === 'https:' &&
+            (location.hostname.endsWith('\(meshHostSuffix)') || location.hostname === '\(meshPayLinkHost)')) {
           window.\(meshExternalOpener) = {
             postMessage: function (u) {
               window.webkit.messageHandlers.\(meshExternalOpener).postMessage(String(u));

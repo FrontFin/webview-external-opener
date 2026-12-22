@@ -7,6 +7,7 @@ Versions are contract versions, tagged `v1`, `v2`…: a change to the contract (
 ## Unreleased
 
 ### Added
+- Every platform: `https://link.meshpay.com`, where MFS Link is served, gets the bridges too, that host exactly
 - Contract: `window.meshExternalOpener.postMessage(url: string)`, injected before the page loads into Link's frame on `https://*.meshconnect.com`
 - A bridge file and an example screen for Android (`androidx.webkit`), iOS (`WKWebView`), React Native (`react-native-webview`) and Flutter (`flutter_inappwebview`)
 - Optional Link event listener on every platform (`done`, `transferFinished`…)

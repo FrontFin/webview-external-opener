@@ -9,9 +9,11 @@ const MESH_EXTERNAL_OPENER = 'meshExternalOpener'
 
 /**
  * Frames that get the bridges: Link's iframe, wherever it's served from (`web.`, `link.`, sandbox and dev hosts).
- * Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too
+ * Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too.
+ * MFS Link is served from `https://link.meshpay.com`, that host exactly, no other `meshpay.com` host
  */
 const MESH_HOST_SUFFIX = '.meshconnect.com'
+const MESH_PAY_LINK_HOST = 'link.meshpay.com'
 
 /** No scheme, or one the WebView loads itself */
 const BLOCKED_SCHEMES = new Set(['', 'about', 'data', 'blob', 'javascript', 'file'])
@@ -34,7 +36,8 @@ const OPENER_TOKEN = Array.from({ length: 4 }, () => Math.random().toString(36).
  */
 const shim = `
   (function () {
-    if (location.protocol !== 'https:' || !location.hostname.endsWith('${MESH_HOST_SUFFIX}')) return;
+    var host = location.hostname;
+    if (location.protocol !== 'https:' || (!host.endsWith('${MESH_HOST_SUFFIX}') && host !== '${MESH_PAY_LINK_HOST}')) return;
     var handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ReactNativeWebView;
     if (!window.ReactNativeWebView && handler) {
       window.ReactNativeWebView = { postMessage: function (m) { handler.postMessage(String(m)); } };
@@ -95,7 +98,8 @@ function meshWebViewConfig(): WebViewProps['nativeConfig'] {
  * leaves to `MeshWebView`'s native listener, see the README.
  *
  * [origins] narrows that to the pages you load, e.g. the payment page and Link: the https origins, or URLs on them,
- * the sender's origin must equal. Without it, any `https://*.meshconnect.com` page counts.
+ * the sender's origin must equal. Without it, any `https://*.meshconnect.com` page counts, and
+ * `https://link.meshpay.com`.
  */
 export function handleMeshMessage(
   event: WebViewMessageEvent,
@@ -130,7 +134,7 @@ export function handleMeshMessage(
 function isAllowedSender(url: string | undefined, origins: readonly string[] | undefined): boolean {
   const sender = parseHttpsOrigin(url)
   if (sender == null) return false
-  if (origins == null) return sender.host.endsWith(MESH_HOST_SUFFIX)
+  if (origins == null) return sender.host.endsWith(MESH_HOST_SUFFIX) || sender.host === MESH_PAY_LINK_HOST
   return origins.some((o) => parseHttpsOrigin(o)?.origin === sender.origin)
 }
 

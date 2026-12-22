@@ -42,7 +42,7 @@ Both build in Swift 5 and Swift 6 language modes, on iOS 15 and newer.
 
 Link checks for a `window.meshExternalOpener` object. If it's there, Link hands it every page it wants to open, instead of trying to open a window the WebView can't show.
 
-`WKWebView` can't add an object with that name by itself: its native handlers live under `window.webkit.messageHandlers`. So `enableMeshExternalOpener()` adds a small script to every frame before the page loads. On `https://*.meshconnect.com` frames, Link's iframe included, the script defines `window.meshExternalOpener` and passes each page to a native handler. The handler checks again that the message came from a Mesh frame, because any frame can reach it.
+`WKWebView` can't add an object with that name by itself: its native handlers live under `window.webkit.messageHandlers`. So `enableMeshExternalOpener()` adds a small script to every frame before the page loads. On `https://*.meshconnect.com` and `https://link.meshpay.com` frames, Link's iframe included, the script defines `window.meshExternalOpener` and passes each page to a native handler. The handler checks again that the message came from a Mesh frame, because any frame can reach it.
 
 ## Good to know
 

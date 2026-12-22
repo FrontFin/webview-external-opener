@@ -17,9 +17,10 @@ private const val MESH_EXTERNAL_OPENER = "meshExternalOpener"
 
 /**
  * Frames that get the bridges: Link's iframe, wherever it's served from (`web.`, `link.`, sandbox and dev hosts).
- * Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too
+ * Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too.
+ * MFS Link is served from `https://link.meshpay.com`, that host exactly, no other `meshpay.com` host
  */
-private const val MESH_ORIGIN_RULE = "https://*.meshconnect.com"
+private val MESH_ORIGIN_RULES = setOf("https://*.meshconnect.com", "https://link.meshpay.com")
 
 /** The object Link's SDK bridge sends every event to, the same channel the Link SDKs read */
 private const val LINK_JS_BRIDGE = "JSBridge"
@@ -30,7 +31,7 @@ private val BLOCKED_SCHEMES = setOf(null, "about", "data", "blob", "javascript",
 /**
  * Lets Link open wallets, OAuth and other pages outside this WebView: Link calls
  * `window.meshExternalOpener.postMessage(url)` instead of opening a window, and the URL goes to the app that claims
- * it, else the browser. Only frames matching [MESH_ORIGIN_RULE] get the object, Link's cross-origin iframe included.
+ * it, else the browser. Only frames matching [MESH_ORIGIN_RULES] get the object, Link's cross-origin iframe included.
  *
  * Call before loading the page, so the object is there when Link starts. Does nothing on a WebView without message
  * listeners, there nothing leaves the WebView.
@@ -39,7 +40,7 @@ fun WebView.enableMeshExternalOpener() {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
     // The app's context, so the listener doesn't hold the activity. NEW_TASK opens the target in its own task
     val appContext = context.applicationContext
-    WebViewCompat.addWebMessageListener(this, MESH_EXTERNAL_OPENER, setOf(MESH_ORIGIN_RULE)) { _, message, _, _, _ ->
+    WebViewCompat.addWebMessageListener(this, MESH_EXTERNAL_OPENER, MESH_ORIGIN_RULES) { _, message, _, _, _ ->
         val uri = message.data?.toUri() ?: return@addWebMessageListener
         // A frame shouldn't make the app start javascript: or file: links
         if (uri.scheme?.lowercase() !in BLOCKED_SCHEMES) appContext.openExternal(uri)
@@ -68,11 +69,11 @@ private fun Context.openExternal(uri: Uri) {
  * - `loaded` and the analytics events, e.g. `integrationSelected`
  *
  * With the bridge Link also offers Close on a boot error, which sends `done`. Only frames matching
- * [MESH_ORIGIN_RULE] get it. Call before loading the page. Does nothing on a WebView without message listeners.
+ * [MESH_ORIGIN_RULES] get it. Call before loading the page. Does nothing on a WebView without message listeners.
  */
 fun WebView.setMeshLinkEventListener(listener: (type: String, json: String) -> Unit) {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
-    WebViewCompat.addWebMessageListener(this, LINK_JS_BRIDGE, setOf(MESH_ORIGIN_RULE)) { _, message, _, _, _ ->
+    WebViewCompat.addWebMessageListener(this, LINK_JS_BRIDGE, MESH_ORIGIN_RULES) { _, message, _, _, _ ->
         val json = message.data ?: return@addWebMessageListener
         val type = runCatching { JSONObject(json).optString("type") }.getOrNull()
         if (!type.isNullOrEmpty()) listener(type, json)
