@@ -14,8 +14,9 @@ const _meshExternalOpener = 'meshExternalOpener';
 const _linkJsBridge = 'JSBridge';
 
 /// Frames that get the bridges: Link's iframe, wherever it's served from (`web.`, `link.`, sandbox and dev hosts).
-/// Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too
-const _meshOriginRule = 'https://*.meshconnect.com';
+/// Doesn't match `https://meshconnect.com` itself. A Mesh page embedding Link is under it too.
+/// MFS Link is served from `https://link.meshpay.com`, that host exactly, no other `meshpay.com` host
+const _meshOriginRules = {'https://*.meshconnect.com', 'https://link.meshpay.com'};
 
 /// No scheme, or one the WebView loads itself
 const _blockedSchemes = {'', 'about', 'data', 'blob', 'javascript', 'file'};
@@ -23,7 +24,7 @@ const _blockedSchemes = {'', 'about', 'data', 'blob', 'javascript', 'file'};
 extension MeshLinkWebView on InAppWebViewController {
   /// Lets Link open wallets, OAuth and other pages outside this WebView: Link calls
   /// `window.meshExternalOpener.postMessage(url)` instead of opening a window, and the URL goes to the app that
-  /// claims it, else the browser. Only frames matching [_meshOriginRule] get the object, Link's cross-origin iframe
+  /// claims it, else the browser. Only frames matching [_meshOriginRules] get the object, Link's cross-origin iframe
   /// included.
   ///
   /// Call before loading the page, so the object is there when Link starts. Does nothing on an Android WebView
@@ -33,7 +34,7 @@ extension MeshLinkWebView on InAppWebViewController {
     await addWebMessageListener(
       WebMessageListener(
         jsObjectName: _meshExternalOpener,
-        allowedOriginRules: {_meshOriginRule},
+        allowedOriginRules: _meshOriginRules,
         onPostMessage: (message, sourceOrigin, isMainFrame, replyProxy) {
           final url = message?.data;
           if (url is String) _openExternal(url);
@@ -52,7 +53,7 @@ extension MeshLinkWebView on InAppWebViewController {
   /// - `loaded` and the analytics events, e.g. `integrationSelected`
   ///
   /// With the bridge Link also offers Close on a boot error, which sends `done`. Only frames matching
-  /// [_meshOriginRule] get it. Call before loading the page. Does nothing on an Android WebView without message
+  /// [_meshOriginRules] get it. Call before loading the page. Does nothing on an Android WebView without message
   /// listeners.
   Future<void> setMeshLinkEventListener(
     void Function(String type, String json) listener,
@@ -61,7 +62,7 @@ extension MeshLinkWebView on InAppWebViewController {
     await addWebMessageListener(
       WebMessageListener(
         jsObjectName: _linkJsBridge,
-        allowedOriginRules: {_meshOriginRule},
+        allowedOriginRules: _meshOriginRules,
         onPostMessage: (message, sourceOrigin, isMainFrame, replyProxy) {
           final json = message?.data;
           if (json is! String) return;

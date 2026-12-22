@@ -23,7 +23,7 @@ Your app injects `window.meshExternalOpener` into Link's frame before the page l
 | Never sent | `about:`, `blob:`, `data:`, `file:`, `javascript:` URLs; `about:blank` popups; `_self` / `_parent` / `_top` / named-window opens |
 | Reply | None. Fire-and-forget. If `postMessage` throws, Link opens the URL itself. |
 | Injection | **Before the page loads**, and **into Link's iframe**, not only the main frame |
-| Allowed origin | Mesh origins only: `https://*.meshconnect.com` |
+| Allowed origin | Mesh origins only: `https://*.meshconnect.com` and `https://link.meshpay.com` (that host exactly) |
 
 > Only expose the object to Link's origin, so other frames can't make your app open arbitrary URLs.
 

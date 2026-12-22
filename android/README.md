@@ -52,7 +52,7 @@ The two functions:
 
 Link checks for a `window.meshExternalOpener` object. If it's there, Link hands it every page it wants to open, instead of trying to open a window the WebView can't show.
 
-`enableMeshExternalOpener()` adds that object with `androidx.webkit`'s `WebViewCompat.addWebMessageListener`. It's added before the page loads, and only to frames on `https://*.meshconnect.com`. That includes Link's iframe, so Link finds it, and other sites in the WebView don't get it.
+`enableMeshExternalOpener()` adds that object with `androidx.webkit`'s `WebViewCompat.addWebMessageListener`. It's added before the page loads, and only to frames on `https://*.meshconnect.com` and `https://link.meshpay.com`. That includes Link's iframe, so Link finds it, and other sites in the WebView don't get it.
 
 ## Good to know
 
